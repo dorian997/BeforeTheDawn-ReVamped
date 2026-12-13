@@ -1,0 +1,17 @@
+# Builds the mod under Wine and publishes it as a GitHub Release (docs/auto-update.md, "Build na serveru").
+# Install as the user that owns the clone, game copy and `gh auth login`:
+#   sudo cp btd-auto-publish.service /etc/systemd/system/ && sudo systemctl edit btd-auto-publish   (set User=)
+[Unit]
+Description=BTD build and publish (Wine)
+After=network-online.target
+
+[Service]
+User=btd
+Environment=BTD_REPO_DIR=/home/btd/BeforeTheDawn-ReVamped
+Environment=BTD_GAME_DIR=/home/btd/cod4
+ExecStart=/home/btd/BeforeTheDawn-ReVamped/tools/deploy/linux/auto_publish.sh
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

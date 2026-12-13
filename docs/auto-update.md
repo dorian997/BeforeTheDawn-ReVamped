@@ -64,6 +64,23 @@ powershell -ExecutionPolicy Bypass -File F:\BeforeTheDawn-ReVamped\tools\deploy\
 
 Registrira zadatak "BTD auto publish" (pokreće se pri prijavi, ponovno se diže ako stane). `-Uninstall` ga uklanja, log je u `%LOCALAPPDATA%\btd-publish\auto_publish.log`. `-BuildCommand` je tvoja skripta koja kopira izvore iz klona u `Mods\btd` i pokreće linker (`BTD_REPO_DIR`, `BTD_MOD_DIR`, `BTD_COMMIT` su joj dostupni); ona nije dio repozitorija jer točan postupak builda nije zapisan u njemu.
 
+## Build na serveru (Wine, bez PC-a)
+
+**Nije testirano na pravom stroju** (nema Wine-a ni alata u razvojnom okruženju); isprobaj ručno prije nego ga pustiš kao servis.
+
+Skripte u `tools/deploy/linux/`: `build_mod_wine.sh` (iwd + `linker_pc.exe` pod Wineom), `publish_build.sh` (sha256, manifest, `gh release create`), `auto_publish.sh` (petlja kao `auto_publish.ps1`) i `btd-auto-publish.service`.
+
+Priprema na VPS-u (kao korisnik koji će raditi build, npr. `btd`):
+
+1. `sudo apt install wine wine32 xvfb python3 git gh` (trebaju 32-bitne biblioteke: `sudo dpkg --add-architecture i386`).
+2. Kopiraj s PC-a cijelu CoD4 instalaciju s Mod Toolsima (mora imati `bin/linker_pc.exe`, `zone_source/mod.csv`, `raw/`, `main/`, `zone/`...) u `~/cod4`. Kopiraj i `z_btd.iwd`, `z_btd_models.iwd`, `zz_btd_thumbs.iwd`, `common_mp.ff` u mod folder (zadano klon repozitorija); `mod.ff` se gradi.
+3. `git clone https://github.com/dorian997/BeforeTheDawn-ReVamped ~/BeforeTheDawn-ReVamped` i `gh auth login`.
+4. Ručni probni build: `BTD_REPO_DIR=~/BeforeTheDawn-ReVamped BTD_GAME_DIR=~/cod4 tools/deploy/linux/build_mod_wine.sh`. Ako linker pod Wineom zapne (npr. `mfc71.dll`), probaj `winetricks mfc71` i `WINEPREFIX` s `WINEARCH=win32`.
+5. Probna objava: `tools/deploy/linux/publish_build.sh`, pa `btd_updater.py status` na serveru.
+6. Servis: `sudo cp tools/deploy/linux/btd-auto-publish.service /etc/systemd/system/`, namjesti `User=` i putanje, `sudo systemctl enable --now btd-auto-publish`. Log: `~/.local/state/btd-publish/auto_publish.log`.
+
+Ako se na PC-u i na VPS-u istodobno vrti auto-publish, oba bi objavljivala isti commit: uključi samo jedan.
+
 ## PC strana
 
 ```powershell
